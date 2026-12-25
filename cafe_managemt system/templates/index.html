@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Roast &amp; Crumb — Restaurant &amp; Cafe POS</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Karla:wght@400;500;600;700&family=Playfair+Display+SC:wght@700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+    <div class="app-shell">
+        <!-- Top POS Bar -->
+        <header class="topbar">
+            <div class="brand">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M17 8h1a4 4 0 1 1 0 8h-1"/>
+                        <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
+                        <line x1="6" y1="2" x2="6" y2="4"/>
+                        <line x1="10" y1="2" x2="10" y2="4"/>
+                        <line x1="14" y1="2" x2="14" y2="4"/>
+                    </svg>
+                </span>
+                <div>
+                    <h1>The Roast &amp; Crumb</h1>
+                    <p class="brand-sub">Restaurant POS &amp; Kitchen Management</p>
+                </div>
+            </div>
+
+            <div class="topbar-meta">
+                <div class="shift-pill">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    <span>Shift Open</span>
+                    <span id="liveClock" class="mono">--:--</span>
+                </div>
+                <button type="button" id="themeToggle" class="btn-icon-text" aria-pressed="false" aria-label="Toggle dark theme">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+                    </svg>
+                    <span>Theme</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- KPI Strip -->
+        <section class="kpi-strip" aria-label="Daily restaurant metrics">
+            <article class="kpi-card">
+                <span class="kpi-label">Today's Revenue</span>
+                <strong class="kpi-value mono" id="todayRevenue">₹0</strong>
+                <span class="kpi-sub" id="allRevenueSub">All-time: ₹0</span>
+            </article>
+            <article class="kpi-card">
+                <span class="kpi-label">Orders Today</span>
+                <strong class="kpi-value mono" id="todayOrders">0</strong>
+                <span class="kpi-sub" id="avgOrderSub">Avg ticket: ₹0</span>
+            </article>
+            <article class="kpi-card">
+                <span class="kpi-label">Kitchen Queue</span>
+                <strong class="kpi-value mono" id="activeKitchen">0</strong>
+                <span class="kpi-sub">Active tickets</span>
+            </article>
+            <article class="kpi-card">
+                <span class="kpi-label">Floor Occupancy</span>
+                <strong class="kpi-value mono" id="occupiedTables">0 / 8</strong>
+                <span class="kpi-sub">Dine-in tables</span>
+            </article>
+            <article class="kpi-card">
+                <span class="kpi-label">Open Table Bills</span>
+                <strong class="kpi-value mono kpi-warn" id="unpaidTotal">₹0</strong>
+                <span class="kpi-sub">Pending settlement</span>
+            </article>
+        </section>
+
+        <!-- Primary Navigation Tabs -->
+        <nav class="pos-nav" aria-label="POS Workspace">
+            <div class="tablist" role="tablist" aria-label="Workspace sections">
+                <button type="button" role="tab" id="tab-pos" aria-selected="true" data-panel="panel-pos">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="2" y="4" width="20" height="16" rx="2"/>
+                        <path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M7 16h10"/>
+                    </svg>
+                    <span>POS Billing</span>
+                </button>
+                <button type="button" role="tab" id="tab-tables" aria-selected="false" data-panel="panel-tables">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 10h18M5 10v9M19 10v9M8 10V6a4 4 0 0 1 8 0v4"/>
+                    </svg>
+                    <span>Floor Tables</span>
+                </button>
+                <button type="button" role="tab" id="tab-kds" aria-selected="false" data-panel="panel-kds">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 2v4M4.93 4.93l2.83 2.83M2 12h4M18 12h4M19.07 4.93l-2.83 2.83"/>
+                        <path d="M7 16a5 5 0 0 1 10 0v2H7v-2Z"/>
+                        <path d="M5 20h14"/>
+                    </svg>
+                    <span>Kitchen (KDS)</span>
+                    <span class="nav-badge" id="kdsBadge" hidden>0</span>
+                </button>
+                <button type="button" role="tab" id="tab-orders" aria-selected="false" data-panel="panel-orders">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/>
+                        <path d="M14 2v6h6M8 13h8M8 17h5"/>
+                    </svg>
+                    <span>Orders &amp; Bills</span>
+                </button>
+                <button type="button" role="tab" id="tab-menu" aria-selected="false" data-panel="panel-menu">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+                        <path d="M9 7h6M9 11h6"/>
+                    </svg>
+                    <span>Menu Manager</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- TAB PANEL 1: POS BILLING -->
+        <section id="panel-pos" class="tabpanel" role="tabpanel" aria-labelledby="tab-pos">
+            <div class="pos-workspace">
+                <!-- Menu Catalog -->
+                <section class="card menu-pane" aria-labelledby="menuHeading">
+                    <div class="pane-header">
+                        <div>
+                            <h2 id="menuHeading">Menu &amp; Quick Add</h2>
+                            <p class="muted-text">Tap items to add to the active KOT ticket</p>
+                        </div>
+                        <button type="button" id="vegOnlyBtn" class="chip-toggle" aria-pressed="false">
+                            <span class="veg-mark" aria-hidden="true"></span>
+                            <span>Veg Only</span>
+                        </button>
+                    </div>
+
+                    <div class="menu-controls">
+                        <search>
+                            <form id="menuSearchForm" class="search-box" role="search">
+                                <label for="menuSearch" class="visually-hidden">Search menu items</label>
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <circle cx="11" cy="11" r="8"/>
+                                    <path d="m21 21-4.3-4.3"/>
+                                </svg>
+                                <input type="search" id="menuSearch" name="menuSearch" placeholder="Search espresso, burger, pizza..." autocomplete="off">
+                            </form>
+                        </search>
+
+                        <div id="categoryChips" class="category-chips" role="group" aria-label="Menu categories">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                    <div id="products" class="products-grid" aria-live="polite">
+                        <!-- Menu items rendered here -->
+                    </div>
+                </section>
+
+                <!-- Active Order / Billing Register -->
+                <aside class="card register-pane" aria-labelledby="registerHeading">
+                    <div class="pane-header register-head">
+                        <div>
+                            <h2 id="registerHeading">Order Register</h2>
+                            <p class="muted-text">New Kitchen Order Ticket (KOT)</p>
+                        </div>
+                        <button type="button" id="clearCartBtn" class="btn-ghost-sm">Clear Cart</button>
+                    </div>
+
+                    <form id="checkoutForm" novalidate>
+                        <!-- Order Type -->
+                        <fieldset class="segmented-fieldset">
+                            <legend>Service Type</legend>
+                            <div class="segmented-group">
+                                <label class="segment-option">
+                                    <input type="radio" name="orderType" value="Dine-In" checked>
+                                    <span>Dine-In</span>
+                                </label>
+                                <label class="segment-option">
+                                    <input type="radio" name="orderType" value="Takeaway">
+                                    <span>Takeaway</span>
+                                </label>
+                                <label class="segment-option">
+                                    <input type="radio" name="orderType" value="Delivery">
+                                    <span>Delivery</span>
+                                </label>
+                            </div>
+                        </fieldset>
+
+                        <!-- Table Selection (Dine-In only) -->
+                        <div class="form-field" id="tableSelectField">
+                            <label for="tableSelect">Select Table</label>
+                            <select id="tableSelect" name="table_id">
+                                <option value="">Walk-in / Counter (No table)</option>
+                            </select>
+                        </div>
+
+                        <!-- Customer Details -->
+                        <div class="form-row-2">
+                            <div class="form-field">
+                                <label for="customer">Customer Name</label>
+                                <input type="text" id="customer" name="customer" placeholder="Walk-in Guest" autocomplete="name" maxlength="80">
+                            </div>
+                            <div class="form-field">
+                                <label for="phone">Phone <span id="phoneReqBadge" class="optional-tag">(Optional)</span></label>
+                                <input type="tel" id="phone" name="phone" placeholder="10-digit mobile" autocomplete="tel" inputmode="tel" pattern="^[0-9+\s-]{7,15}$" aria-describedby="phoneError">
+                                <span id="phoneError" class="field-error" aria-live="polite"></span>
+                            </div>
+                        </div>
+
+                        <!-- Cart Items -->
+                        <div class="cart-section">
+                            <div class="cart-section-head">
+                                <h3>Order Items (<span id="cartCount">0</span>)</h3>
+                            </div>
+                            <div id="cart" class="cart-list" aria-live="polite">
+                                <!-- Cart items rendered here -->
+                            </div>
+                        </div>
+
+                        <!-- Kitchen Notes -->
+                        <div class="form-field">
+                            <label for="orderNotes">Kitchen / Order Notes</label>
+                            <input type="text" id="orderNotes" name="notes" placeholder="e.g. Less spicy, serve hot, extra napkins" maxlength="160">
+                        </div>
+
+                        <!-- Discount & Tax Controls -->
+                        <div class="adjustments-box">
+                            <div class="discount-row">
+                                <label for="discountInput">Discount %</label>
+                                <div class="discount-presets">
+                                    <button type="button" class="preset-btn is-active" data-discount="0">0%</button>
+                                    <button type="button" class="preset-btn" data-discount="5">5%</button>
+                                    <button type="button" class="preset-btn" data-discount="10">10%</button>
+                                    <button type="button" class="preset-btn" data-discount="15">15%</button>
+                                    <input type="number" id="discountInput" name="discount_percent" min="0" max="50" step="1" value="0" aria-label="Custom discount percentage">
+                                </div>
+                            </div>
+
+                            <label class="checkbox-inline" for="applyGst">
+                                <input type="checkbox" id="applyGst" name="apply_gst" checked>
+                                <span>Apply GST 5% (CGST 2.5% + SGST 2.5%)</span>
+                            </label>
+                        </div>
+
+                        <!-- Bill Totals -->
+                        <dl class="bill-summary">
+                            <div>
+                                <dt>Items Subtotal</dt>
+                                <dd class="mono" id="summarySubtotal">₹0.00</dd>
+                            </div>
+                            <div>
+                                <dt>Discount</dt>
+                                <dd class="mono discount-val" id="summaryDiscount">-₹0.00</dd>
+                            </div>
+                            <div>
+                                <dt>CGST (2.5%) + SGST (2.5%)</dt>
+                                <dd class="mono" id="summaryTax">₹0.00</dd>
+                            </div>
+                            <div class="grand-total-row">
+                                <dt>Grand Total</dt>
+                                <dd class="mono" id="total">₹0.00</dd>
+                            </div>
+                        </dl>
+
+                        <!-- Payment Method -->
+                        <fieldset class="segmented-fieldset">
+                            <legend>Payment Mode</legend>
+                            <div class="payment-grid">
+                                <label class="segment-option">
+                                    <input type="radio" name="paymentMethod" value="Cash" checked>
+                                    <span>Cash</span>
+                                </label>
+                                <label class="segment-option">
+                                    <input type="radio" name="paymentMethod" value="UPI">
+                                    <span>UPI</span>
+                                </label>
+                                <label class="segment-option">
+                                    <input type="radio" name="paymentMethod" value="Card">
+                                    <span>Card</span>
+                                </label>
+                                <label class="segment-option" id="payLaterOption">
+                                    <input type="radio" name="paymentMethod" value="Pending">
+                                    <span>Pay Later</span>
+                                </label>
+                            </div>
+                        </fieldset>
+
+                        <!-- UPI Scanner Box (shown when UPI is selected) -->
+                        <div id="checkoutUpiBox" class="upi-box" hidden>
+                            <div class="upi-box-row">
+                                <img src="{{ url_for('static', filename='images/upi-qr.jpg') }}"
+                                     alt="PhonePe UPI QR Scanner"
+                                     class="upi-qr-thumb"
+                                     width="96" height="96"
+                                     fetchpriority="low">
+                                <div class="upi-box-info">
+                                    <span class="badge badge-info">PhonePe / UPI Scanner</span>
+                                    <p class="upi-amount-line">Scan &amp; Pay: <strong id="upiPayableAmount" class="mono">₹0.00</strong></p>
+                                    <p class="muted-text">Supports PhonePe, GPay, Paytm, BHIM</p>
+                                    <button type="button" id="openUpiModalBtn" class="btn-secondary-sm upi-expand-btn">
+                                        Show Customer QR
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="form-field upi-ref-field">
+                                <label for="checkoutUpiRef">UPI Ref / UTR <span class="optional-tag">(Optional)</span></label>
+                                <input type="text" id="checkoutUpiRef" name="upi_ref" placeholder="e.g. 435912884012" maxlength="40" autocomplete="off">
+                            </div>
+                        </div>
+
+                        <p id="checkoutError" class="form-alert" role="alert" hidden></p>
+
+                        <button type="submit" id="placeOrderBtn" class="btn-primary-full">
+                            Place Order &amp; Generate Bill
+                        </button>
+                    </form>
+                </aside>
+            </div>
+        </section>
+
+        <!-- TAB PANEL 2: FLOOR TABLES -->
+        <section id="panel-tables" class="tabpanel" role="tabpanel" aria-labelledby="tab-tables" hidden>
+            <div class="card">
+                <div class="pane-header">
+                    <div>
+                        <h2>Restaurant Floor Plan</h2>
+                        <p class="muted-text">Click an available table to take a dine-in order, or manage occupied tables</p>
+                    </div>
+                    <div class="legend-row">
+                        <span class="badge badge-success">Available</span>
+                        <span class="badge badge-warn">Occupied</span>
+                        <button type="button" id="refreshTablesBtn" class="btn-secondary-sm">Refresh</button>
+                    </div>
+                </div>
+                <div id="tablesGrid" class="tables-grid">
+                    <!-- Tables rendered here -->
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB PANEL 3: KITCHEN DISPLAY SYSTEM (KDS) -->
+        <section id="panel-kds" class="tabpanel" role="tabpanel" aria-labelledby="tab-kds" hidden>
+            <div class="card">
+                <div class="pane-header">
+                    <div>
+                        <h2>Kitchen Display System (KDS)</h2>
+                        <p class="muted-text">Live order queue — advance tickets from Pending to Preparing, Ready, and Served</p>
+                    </div>
+                    <div class="kds-actions">
+                        <button type="button" id="refreshKdsBtn" class="btn-secondary-sm">Refresh Queue</button>
+                    </div>
+                </div>
+                <div id="kdsGrid" class="kds-grid">
+                    <!-- Active kitchen tickets rendered here -->
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB PANEL 4: ORDERS & BILLS -->
+        <section id="panel-orders" class="tabpanel" role="tabpanel" aria-labelledby="tab-orders" hidden>
+            <div class="card">
+                <div class="pane-header">
+                    <div>
+                        <h2>Orders &amp; Billing History</h2>
+                        <p class="muted-text">Search invoices, view thermal bills, settle unpaid tables, or cancel orders</p>
+                    </div>
+                    <button type="button" id="refreshOrdersBtn" class="btn-secondary-sm">Refresh</button>
+                </div>
+
+                <search>
+                    <form id="ordersFilterForm" class="filter-bar" role="search">
+                        <div class="form-field">
+                            <label for="orderSearch">Search Invoice / Customer / Phone</label>
+                            <input type="search" id="orderSearch" name="q" placeholder="INV-..., name, phone, T1">
+                        </div>
+                        <div class="form-field">
+                            <label for="filterOrderType">Order Type</label>
+                            <select id="filterOrderType" name="order_type">
+                                <option value="">All Types</option>
+                                <option value="Dine-In">Dine-In</option>
+                                <option value="Takeaway">Takeaway</option>
+                                <option value="Delivery">Delivery</option>
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label for="filterPaymentStatus">Payment Status</label>
+                            <select id="filterPaymentStatus" name="payment_status">
+                                <option value="">All Payments</option>
+                                <option value="Paid">Paid</option>
+                                <option value="Unpaid">Unpaid</option>
+                                <option value="Refunded">Refunded</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn-primary-sm">Apply</button>
+                    </form>
+                </search>
+
+                <div tabindex="0" role="region" aria-labelledby="ordersTableCaption" class="table-wrapper">
+                    <table class="orders-table">
+                        <caption id="ordersTableCaption" class="visually-hidden">Restaurant order and invoice history</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Invoice</th>
+                                <th scope="col">Customer</th>
+                                <th scope="col">Type / Table</th>
+                                <th scope="col">Items</th>
+                                <th scope="col">Kitchen</th>
+                                <th scope="col">Payment</th>
+                                <th scope="col">Total</th>
+                                <th scope="col">Date &amp; Time</th>
+                                <th scope="col">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ordersBody">
+                            <!-- Rows populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB PANEL 5: MENU MANAGER -->
+        <section id="panel-menu" class="tabpanel" role="tabpanel" aria-labelledby="tab-menu" hidden>
+            <div class="menu-manager-layout">
+                <section class="card" aria-labelledby="addMenuHeading">
+                    <h2 id="addMenuHeading">Add Menu Item</h2>
+                    <p class="muted-text">Add new dishes or beverages directly to the live POS menu</p>
+
+                    <form id="menuItemForm" class="stacked-form" novalidate>
+                        <div class="form-field">
+                            <label for="newItemName">Item Name <span aria-hidden="true">*</span></label>
+                            <input type="text" id="newItemName" name="name" required maxlength="80" placeholder="e.g. Caramel Macchiato" aria-describedby="newItemNameErr">
+                            <span id="newItemNameErr" class="field-error" aria-live="polite"></span>
+                        </div>
+
+                        <div class="form-row-2">
+                            <div class="form-field">
+                                <label for="newItemCategory">Category</label>
+                                <select id="newItemCategory" name="category">
+                                    <option value="Coffee">Coffee</option>
+                                    <option value="Beverages">Beverages</option>
+                                    <option value="Snacks & Burgers">Snacks &amp; Burgers</option>
+                                    <option value="Pizza & Mains">Pizza &amp; Mains</option>
+                                    <option value="Desserts">Desserts</option>
+                                </select>
+                            </div>
+                            <div class="form-field">
+                                <label for="newItemPrice">Price (₹) <span aria-hidden="true">*</span></label>
+                                <input type="number" id="newItemPrice" name="price" required min="1" step="0.5" placeholder="140" aria-describedby="newItemPriceErr">
+                                <span id="newItemPriceErr" class="field-error" aria-live="polite"></span>
+                            </div>
+                        </div>
+
+                        <div class="form-row-2">
+                            <div class="form-field">
+                                <label for="newItemPrep">Prep Time (mins)</label>
+                                <input type="number" id="newItemPrep" name="prep_mins" min="1" max="60" value="6">
+                            </div>
+                            <fieldset class="form-field inline-radios">
+                                <legend>Dietary</legend>
+                                <label><input type="radio" name="is_veg" value="1" checked> Veg</label>
+                                <label><input type="radio" name="is_veg" value="0"> Non-Veg</label>
+                            </fieldset>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="newItemDesc">Short Description</label>
+                            <input type="text" id="newItemDesc" name="description" maxlength="140" placeholder="Ingredients or serving note">
+                        </div>
+
+                        <div class="form-field">
+                            <label for="newItemImage">Image URL <span class="optional-tag">(Optional — auto-matched by category)</span></label>
+                            <input type="url" id="newItemImage" name="image_url" placeholder="https://... or /static/images/products/...">
+                        </div>
+
+                        <button type="submit" class="btn-primary-full">Add to Live Menu</button>
+                    </form>
+                </section>
+
+                <section class="card" aria-labelledby="catalogManageHeading">
+                    <div class="pane-header">
+                        <div>
+                            <h2 id="catalogManageHeading">Current Menu Catalog</h2>
+                            <p class="muted-text">Toggle stock availability, adjust pricing, or remove items</p>
+                        </div>
+                    </div>
+                    <div id="menuManagerList" class="menu-manager-list">
+                        <!-- Menu manager rows rendered here -->
+                    </div>
+                </section>
+            </div>
+        </section>
+    </div>
+
+    <!-- Native Modal Dialog: Thermal Receipt & Print -->
+    <dialog id="receiptDialog" closedby="any" aria-labelledby="receiptDialogTitle">
+        <div class="dialog-header">
+            <h1 id="receiptDialogTitle">Tax Invoice &amp; KOT Receipt</h1>
+            <button type="button" class="dialog-close-btn" id="closeReceiptBtn" aria-label="Close receipt dialog">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 6 6 18M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+
+        <div id="receiptContent" class="thermal-receipt">
+            <!-- Populated dynamically -->
+        </div>
+
+        <div class="dialog-actions no-print">
+            <button type="button" id="printReceiptBtn" class="btn-primary-sm">Print Receipt</button>
+            <button type="button" id="doneReceiptBtn" class="btn-secondary-sm">Close</button>
+        </div>
+    </dialog>
+
+    <!-- Native Modal Dialog: Settle Unpaid Bill -->
+    <dialog id="settleDialog" closedby="any" aria-labelledby="settleDialogTitle">
+        <div class="dialog-header">
+            <h1 id="settleDialogTitle">Settle Open Bill</h1>
+            <button type="button" class="dialog-close-btn" id="closeSettleBtn" aria-label="Close settle dialog">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 6 6 18M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+
+        <form id="settleForm" class="stacked-form">
+            <p id="settleSummary" class="settle-summary"></p>
+
+            <fieldset class="segmented-fieldset">
+                <legend>Payment Received Via</legend>
+                <div class="segmented-group">
+                    <label class="segment-option">
+                        <input type="radio" name="settleMethod" value="Cash" checked>
+                        <span>Cash</span>
+                    </label>
+                    <label class="segment-option">
+                        <input type="radio" name="settleMethod" value="UPI">
+                        <span>UPI</span>
+                    </label>
+                    <label class="segment-option">
+                        <input type="radio" name="settleMethod" value="Card">
+                        <span>Card</span>
+                    </label>
+                </div>
+            </fieldset>
+
+            <div id="settleUpiBox" class="upi-box upi-box-modal" hidden>
+                <div class="upi-modal-scan">
+                    <img src="{{ url_for('static', filename='images/upi-qr.jpg') }}"
+                         alt="PhonePe UPI QR Scanner"
+                         class="upi-qr-medium"
+                         width="168" height="168"
+                         fetchpriority="low">
+                    <p class="upi-amount-line">Scan &amp; Pay: <strong id="settleUpiAmount" class="mono">₹0.00</strong></p>
+                </div>
+                <div class="form-field upi-ref-field">
+                    <label for="settleUpiRef">UPI Ref / UTR <span class="optional-tag">(Optional)</span></label>
+                    <input type="text" id="settleUpiRef" placeholder="Last 4-12 digits of UTR" maxlength="40" autocomplete="off">
+                </div>
+            </div>
+
+            <label class="checkbox-inline" for="releaseTableCheck">
+                <input type="checkbox" id="releaseTableCheck" checked>
+                <span>Mark table as Available after payment</span>
+            </label>
+
+            <div class="dialog-actions">
+                <button type="button" id="cancelSettleBtn" class="btn-secondary-sm">Cancel</button>
+                <button type="submit" class="btn-primary-sm" autofocus>Confirm Payment</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- Native Modal Dialog: Customer UPI QR Scanner -->
+    <dialog id="upiQrDialog" closedby="any" aria-labelledby="upiQrDialogTitle">
+        <div class="dialog-header">
+            <h1 id="upiQrDialogTitle">Scan &amp; Pay via UPI</h1>
+            <button type="button" class="dialog-close-btn" id="closeUpiQrBtn" aria-label="Close UPI QR dialog">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 6 6 18M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+
+        <div class="upi-fullscreen-body">
+            <p class="muted-text">The Roast &amp; Crumb Cafe · Instant Merchant UPI</p>
+            <div class="upi-qr-frame">
+                <img src="{{ url_for('static', filename='images/upi-qr.jpg') }}"
+                     alt="PhonePe Merchant UPI QR Code"
+                     class="upi-qr-large"
+                     width="260" height="260"
+                     fetchpriority="low">
+            </div>
+            <p class="upi-hero-amount">Payable: <strong id="modalUpiAmount" class="mono">₹0.00</strong></p>
+            <p class="muted-text">Scan using PhonePe, Google Pay, Paytm, or any BHIM UPI app</p>
+        </div>
+
+        <div class="dialog-actions no-print">
+            <button type="button" id="cancelUpiQrBtn" class="btn-secondary-sm">Back</button>
+            <button type="button" id="confirmUpiOrderBtn" class="btn-primary-sm" autofocus>Payment Received — Place Order</button>
+        </div>
+    </dialog>
+
+    <!-- Non-intrusive live region toast -->
+    <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+
+</html>
